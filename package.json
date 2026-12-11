@@ -1,5 +1,5 @@
 {
-    "name": "jupyterlab-jupytext-extensions",
+    "name": "jupyterlab-jupytext-extension",
     "version": "1.0.0",
     "files": [],
     "workspaces": [

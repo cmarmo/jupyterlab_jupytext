@@ -1,0 +1,169 @@
+[build-system]
+requires = ["hatchling>=1.5.0", "hatch-jupyter-builder>=0.5", "jupyter-builder>=1.2.0,<2", "hatch-nodejs-version>=0.3.2"]
+build-backend = "hatchling.build"
+
+[project]
+name = "jupyterlab_jupytext_extension"
+description = "Jupytext JupyterLab extension"
+license = { file = "LICENSE" }
+authors = [
+    { name = "Marc Wouts", email = "marc.wouts@gmail.com" },
+]
+requires-python = ">=3.10"
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "License :: OSI Approved :: MIT License",
+    "Environment :: Console",
+    "Framework :: Jupyter",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Science/Research",
+    "Topic :: Text Processing :: Markup",
+    "Programming Language :: Python",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
+]
+dependencies = [
+    "jupytext",
+    "nbformat",
+    "mdit-py-plugins",
+    "markdown-it-py>=1.0",
+    "packaging",
+    "pyyaml",
+    "tomli;python_version<\"3.11\"",
+]
+dynamic = ["version", "readme"]
+
+[project.urls]
+Homepage = "https://github.com/jupytext/jupytext"
+"Source Code" = "https://github.com/jupytext/jupytext"
+Documentation = "https://jupytext.org"
+
+[project.optional-dependencies]
+dev = [
+    "jupyterlab>=4",
+    "jupyter-builder>=1.2.0",
+    "jupytext[test-cov,test-external]",
+]
+# Test related dependencies
+test = [
+  "pytest",
+  "pytest-asyncio",
+  "pytest-xdist",
+  "pytest-randomly"
+]
+test-functional = [
+  "jupytext[test]",
+  "black",
+]
+
+# Coverage requirements
+test-cov = [
+    "jupytext[test-integration]",
+    "pytest-cov>=2.6.1",
+]
+# Galata test env
+# Install a non python kernel to ensure extension is working as expected
+# Kernel spec is installed before running UI tests
+test-ui = [
+    "bash_kernel",
+]
+
+# Documentation dependencies
+docs = [
+    "sphinx",
+    "sphinx-copybutton",
+    "sphinx-rtd-theme",
+    "myst-parser",
+]
+
+[tool.hatch.version]
+source = "nodejs"
+
+[tool.hatch.build.targets.sdist]
+artifacts = ["jupyterlab_jupytext/labextension"]
+#exclude = [".github", "binder"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["jupyterlab_jupytext"]
+
+[tool.hatch.build.targets.wheel.shared-data]
+"jupyter-config" = "etc/jupyter"
+"jupyterlab_jupytext/labextension" = "share/jupyter/labextensions/jupyterlab-jupytext"
+
+[tool.hatch.build.hooks.jupyter-builder]
+enable-by-default = false
+# We enable this hook by setting env var HATCH_BUILD_HOOKS_ENABLE=true
+# So `pip install .` will **not** build JupyterLab related
+# extension. To install the extension, it is required to run
+# `HATCH_BUILD_HOOKS_ENABLE=true pip install .`
+# Runtime dependency for this build hook
+# We need jupyter-builder as build time depdendency to get jlpm (wrapper around yarn)
+# UPDATE 20260118: Based on https://github.com/jupyterlab/hatch-jupyter-builder/issues/146
+# we moved all the dependencies to build system dependencies
+# We use npm_builder to build the jupyterlab extension
+build-function = "hatch_jupyter_builder.npm_builder"
+# Hatch will mark this hook as success upon creation of following files
+# in the build_dir
+ensured-targets = [
+    "jupyterlab_jupytext/labextension/static/style.js",
+    "jupyterlab_jupytext/labextension/package.json",
+]
+# If these files already exists in build_dir (after first build),
+# hatch will skip build step. If there are changes in src/ of
+# the extension, build will be triggered even if the build assets exist
+skip-if-exists = ["jupyterlab_jupytext/labextension/static/style.js"]
+
+[tool.hatch.build.hooks.jupyter-builder.build-kwargs]
+# Root directory where build should be done
+path = "."
+# Build command that is defined in package.json
+build_cmd = "build:prod"
+# We use jlpm, which is wrapper around yarn to build transpiled assets
+npm = ["jlpm"]
+
+[tool.hatch.build.hooks.jupyter-builder.editable-build-kwargs]
+path = "."
+build_cmd = "build"
+npm = ["jlpm"]
+# hatch-jupyter-builder hook will check the mtime of source_dir and
+# compare it with build_dir to decide if build is necessary or not
+source_dir = "packages"
+build_dir = "jupyterlab_jupytext/labextension"
+
+[tool.check-wheel-contents]
+ignore = ["W002"]
+
+# flake8 config has been moved to ruff and a pre-commit config has been
+# added
+[tool.ruff]
+line-length = 127
+
+# Seems like W503 is not implemented in ruff
+# ref: https://github.com/astral-sh/ruff/issues/4125
+lint.ignore = [
+    "E203", "E231",
+]
+
+[tool.coverage.run]
+omit = [
+    "tests/*",
+]
+parallel = true
+
+[tool.coverage.report]
+# Regexes for lines to exclude from consideration
+exclude_lines = [
+    "if self.debug:",
+    # Have to re-enable the standard pragma
+    "pragma: no cover",
+
+    # Don't complain if tests don't hit defensive assertion code:
+    "raise NotImplementedError",
+    "except ImportError",
+]
+ignore_errors = true
